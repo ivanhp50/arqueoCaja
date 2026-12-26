@@ -1,0 +1,1825 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Corte de Caja POS (Bs.)</title>
+  <meta name="description" content="Aplicación POS para conteo de efectivo en Bs., monto QR e impresión térmica de 80 mm." />
+  <meta name="theme-color" content="#0f172a" id="metaThemeColor" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Corte Caja" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --accent: #059669;
+      --accent-hover: #047857;
+      --accent-soft: rgba(5, 150, 105, 0.12);
+      --qr: #0284c7;
+      --qr-soft: rgba(2, 132, 199, 0.12);
+      --coin: #d97706;
+      --coin-soft: rgba(217, 119, 6, 0.12);
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.1);
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.04);
+      --radius: 14px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #1f2937;
+      --border-strong: #334155;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --qr: #38bdf8;
+      --qr-soft: rgba(56, 189, 248, 0.14);
+      --coin: #f59e0b;
+      --coin-soft: rgba(245, 158, 11, 0.14);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.14);
+      --shadow: 0 2px 6px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--sans);
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background-color: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0.75rem 1.25rem;
+    }
+
+    .topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 0.95rem;
+      font-family: var(--mono);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.5rem 0.85rem;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background-color: var(--surface-2);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-install {
+      background-color: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn-install:hover {
+      background-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-danger {
+      color: var(--danger);
+      border-color: var(--border-strong);
+      background-color: var(--surface-2);
+    }
+
+    .btn-danger:hover {
+      background-color: var(--danger-soft);
+      border-color: var(--danger);
+    }
+
+    .btn-icon {
+      padding: 0.5rem 0.65rem;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Main 2-column Layout */
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 1.25rem;
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.95fr);
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    .col-left {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .col-right {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      position: sticky;
+      top: 76px;
+    }
+
+    /* Cards */
+    .card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 0.9rem 1.15rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      background-color: var(--surface-2);
+    }
+
+    .card-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .dot-bill { background-color: var(--accent); }
+    .dot-coin { background-color: var(--coin); }
+    .dot-qr { background-color: var(--qr); }
+
+    .card-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+
+    .card-sub-total {
+      font-family: var(--mono);
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .card-body {
+      padding: 0.5rem 1.15rem 0.75rem;
+    }
+
+    /* Denomination Rows */
+    .denom-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .denom-row {
+      display: grid;
+      grid-template-columns: 120px minmax(110px, 1fr) 135px;
+      align-items: center;
+      gap: 0.85rem;
+      padding: 0.58rem 0.35rem;
+      border-bottom: 1px solid var(--border);
+      border-radius: 8px;
+      transition: background-color 0.12s ease;
+    }
+
+    .denom-row:last-child {
+      border-bottom: none;
+    }
+
+    .denom-row:focus-within {
+      background-color: var(--accent-soft);
+    }
+
+    .denom-row.coin-row:focus-within {
+      background-color: var(--coin-soft);
+    }
+
+    .denom-info {
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+    }
+
+    .denom-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 96px;
+      padding: 0.32rem 0.5rem;
+      border-radius: 8px;
+      font-family: var(--mono);
+      font-weight: 800;
+      font-size: 0.92rem;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.01em;
+    }
+
+    .badge-bill {
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .badge-coin {
+      background-color: var(--coin-soft);
+      color: var(--coin);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+
+    .shortcut-hint {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      padding-left: 0.15rem;
+    }
+
+    /* Clean Inputs (NO +/- buttons, NO spinners) */
+    .num-input {
+      width: 100%;
+      padding: 0.6rem 0.85rem;
+      border-radius: 10px;
+      border: 1.5px solid var(--border-strong);
+      background-color: var(--surface-2);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 1.08rem;
+      font-weight: 700;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+
+    .num-input::placeholder {
+      color: var(--text-muted);
+      opacity: 0.45;
+      font-weight: 500;
+    }
+
+    .num-input:focus {
+      border-color: var(--accent);
+      background-color: var(--surface);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .coin-row .num-input:focus {
+      border-color: var(--coin);
+      box-shadow: 0 0 0 3px var(--coin-soft);
+    }
+
+    .qr-input:focus {
+      border-color: var(--qr);
+      box-shadow: 0 0 0 3px var(--qr-soft);
+    }
+
+    /* Hide native number spinners */
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+
+    .row-subtotal {
+      font-family: var(--mono);
+      font-size: 0.98rem;
+      font-weight: 700;
+      text-align: right;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .row-subtotal.has-value {
+      color: var(--text);
+    }
+
+    /* Total Monedas Directo row */
+    .direct-coins-wrap {
+      margin-top: 0.5rem;
+      padding-top: 0.75rem;
+      border-top: 1px dashed var(--border-strong);
+    }
+
+    .direct-coins-row {
+      display: grid;
+      grid-template-columns: 1fr minmax(140px, 190px);
+      align-items: center;
+      gap: 0.85rem;
+      padding: 0.55rem 0.6rem;
+      border-radius: 10px;
+      background-color: var(--coin-soft);
+      border: 1px solid rgba(245, 158, 11, 0.28);
+    }
+
+    .direct-label {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .direct-sub {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      font-family: var(--mono);
+    }
+
+    /* QR Card */
+    .qr-body {
+      padding: 1rem 1.15rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .qr-input-group {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .currency-prefix {
+      font-family: var(--mono);
+      font-weight: 800;
+      font-size: 1.05rem;
+      color: var(--qr);
+      flex-shrink: 0;
+    }
+
+    /* Summary Card */
+    .summary-body {
+      padding: 1rem 1.15rem 1.15rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+    }
+
+    .sum-line {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-size: 0.92rem;
+    }
+
+    .sum-label {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .sum-meta {
+      font-size: 0.76rem;
+      font-family: var(--mono);
+      color: var(--text-muted);
+      margin-left: 0.35rem;
+    }
+
+    .sum-val {
+      font-family: var(--mono);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .sum-divider {
+      height: 1px;
+      background-color: var(--border);
+      margin: 0.15rem 0;
+    }
+
+    .sum-highlight {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding: 0.7rem 0.85rem;
+      border-radius: 10px;
+      background-color: var(--surface-2);
+      border: 1px solid var(--border-strong);
+    }
+
+    .sum-highlight .sum-label {
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+
+    .sum-highlight .sum-val {
+      font-size: 1.12rem;
+    }
+
+    .grand-total-box {
+      padding: 1rem;
+      border-radius: 12px;
+      background-color: var(--accent-soft);
+      border: 1.5px solid var(--accent);
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .grand-label {
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .grand-value {
+      font-family: var(--mono);
+      font-size: 2rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .summary-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.65rem;
+      margin-top: 0.25rem;
+    }
+
+    .summary-actions .btn {
+      padding: 0.72rem 0.9rem;
+      font-size: 0.88rem;
+    }
+
+    .shortcuts-footer {
+      max-width: 1180px;
+      margin: 0 auto 1.5rem;
+      padding: 0 1.25rem;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem 1.2rem;
+      align-items: center;
+    }
+
+    kbd {
+      font-family: var(--mono);
+      font-size: 0.73rem;
+      padding: 0.12rem 0.4rem;
+      border-radius: 5px;
+      background-color: var(--surface);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .empty-msg {
+      padding: 1rem 0.5rem;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.86rem;
+    }
+
+    /* Floating Shortcut Indicator */
+    .shortcut-toast {
+      position: fixed;
+      bottom: 1.25rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background-color: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      padding: 0.55rem 1.05rem;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 0.86rem;
+      font-weight: 700;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+      z-index: 90;
+      white-space: nowrap;
+    }
+
+    .shortcut-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .shortcut-toast .accent-txt {
+      color: #34d399;
+    }
+
+    .shortcut-toast .warn-txt {
+      color: #fbbf24;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(2, 6, 23, 0.68);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 60;
+    }
+
+    .modal {
+      background-color: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 500px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+    }
+
+    .modal-head {
+      padding: 1rem 1.2rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .modal-head h2 {
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .modal-body {
+      padding: 1rem 1.2rem;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .modal-foot {
+      padding: 0.85rem 1.2rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.6rem;
+      background-color: var(--surface-2);
+    }
+
+    .preset-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .preset-bar .btn {
+      font-size: 0.78rem;
+      padding: 0.4rem 0.65rem;
+    }
+
+    .toggle-section-title {
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 0.45rem;
+    }
+
+    .toggle-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.5rem;
+    }
+
+    .toggle-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.55rem 0.75rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background-color: var(--surface-2);
+      cursor: pointer;
+      font-family: var(--mono);
+      font-size: 0.86rem;
+      font-weight: 700;
+      user-select: none;
+    }
+
+    .toggle-item.full-span {
+      grid-column: 1 / -1;
+      font-family: var(--sans);
+    }
+
+    .toggle-item input {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* Ticket Preview Styling (on screen) */
+    .ticket-preview-box {
+      background-color: #ffffff;
+      color: #000000;
+      width: 100%;
+      max-width: 302px; /* ~80mm visual width */
+      margin: 0 auto;
+      padding: 14px 12px;
+      border-radius: 6px;
+      border: 1px dashed #94a3b8;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 12px;
+      line-height: 1.35;
+      white-space: pre-wrap;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Dedicated Print Area (hidden on screen) */
+    #print-ticket {
+      display: none;
+    }
+
+    /* Responsive */
+    @media (max-width: 880px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+      .col-right {
+        position: static;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .topbar {
+        padding: 0.65rem 0.85rem;
+      }
+      .container {
+        padding: 0.85rem;
+        gap: 0.9rem;
+      }
+      .denom-row {
+        grid-template-columns: 96px minmax(80px, 1fr) 105px;
+        gap: 0.5rem;
+      }
+      .denom-badge {
+        width: 86px;
+        font-size: 0.84rem;
+      }
+      .num-input {
+        padding: 0.52rem 0.65rem;
+        font-size: 1rem;
+      }
+      .grand-value {
+        font-size: 1.65rem;
+      }
+      .direct-coins-row {
+        grid-template-columns: 1fr;
+      }
+      .summary-actions {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* 80mm Thermal Printer Print Styles */
+    @media print {
+      @page {
+        size: 80mm auto;
+        margin: 0;
+      }
+
+      html, body {
+        width: 80mm;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+
+      body > *:not(#print-ticket) {
+        display: none !important;
+      }
+
+      #print-ticket {
+        display: block !important;
+        width: 74mm;
+        margin: 0 auto;
+        padding: 3mm 1mm 6mm;
+        background: #ffffff !important;
+        color: #000000 !important;
+        font-family: "Courier New", Courier, monospace !important;
+        font-size: 11px !important;
+        line-height: 1.32 !important;
+        font-weight: 600;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .t-center { text-align: center; }
+      .t-bold { font-weight: 800; }
+      .t-lg { font-size: 14px; font-weight: 900; }
+      .t-md { font-size: 12px; font-weight: 800; }
+      .t-sep {
+        border-top: 1px dashed #000000;
+        margin: 5px 0;
+      }
+      .t-sep-solid {
+        border-top: 1.5px solid #000000;
+        margin: 5px 0;
+      }
+      .t-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 4px;
+      }
+      .t-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 2px 0;
+      }
+      .t-table th, .t-table td {
+        padding: 1.5px 0;
+        font-size: 11px;
+        text-align: left;
+      }
+      .t-table th.r, .t-table td.r {
+        text-align: right;
+      }
+      .t-table th.c, .t-table td.c {
+        text-align: center;
+      }
+      .t-sign {
+        margin-top: 16px;
+        text-align: center;
+      }
+      .t-sign-line {
+        border-top: 1px solid #000000;
+        width: 78%;
+        margin: 0 auto 3px;
+      }
+    }
+
+    /* Shared ticket helper classes for screen preview too */
+    .ticket-preview-box .t-center { text-align: center; }
+    .ticket-preview-box .t-bold { font-weight: 800; }
+    .ticket-preview-box .t-lg { font-size: 15px; font-weight: 900; }
+    .ticket-preview-box .t-md { font-size: 13px; font-weight: 800; }
+    .ticket-preview-box .t-sep { border-top: 1px dashed #000; margin: 6px 0; }
+    .ticket-preview-box .t-sep-solid { border-top: 1.5px solid #000; margin: 6px 0; }
+    .ticket-preview-box .t-row { display: flex; justify-content: space-between; gap: 6px; }
+    .ticket-preview-box .t-table { width: 100%; border-collapse: collapse; margin: 3px 0; }
+    .ticket-preview-box .t-table th,
+    .ticket-preview-box .t-table td { padding: 1.5px 0; font-size: 11.5px; text-align: left; }
+    .ticket-preview-box .t-table th.r,
+    .ticket-preview-box .t-table td.r { text-align: right; }
+    .ticket-preview-box .t-table th.c,
+    .ticket-preview-box .t-table td.c { text-align: center; }
+    .ticket-preview-box .t-sign { margin-top: 18px; text-align: center; }
+    .ticket-preview-box .t-sign-line { border-top: 1px solid #000; width: 78%; margin: 0 auto 3px; }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">Bs</div>
+        <div>
+          <div class="brand-title">Corte de Caja POS</div>
+          <div class="brand-sub" id="liveClock">Conteo de efectivo y QR</div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button id="btnInstallPwa" class="btn btn-install hidden" type="button" title="Instalar aplicación en este dispositivo">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Instalar App</span>
+        </button>
+
+        <button id="btnConfig" class="btn" type="button" title="Mostrar u ocultar cortes">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Cortes</span>
+        </button>
+
+        <button id="btnTheme" class="btn btn-icon" type="button" title="Cambiar modo claro / oscuro" aria-label="Cambiar tema">
+          <span id="themeIcon">☀️</span>
+        </button>
+
+        <button id="btnClear" class="btn btn-danger" type="button" title="Limpiar todos los campos">
+          <span>Limpiar</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="container">
+    <!-- Left Column: Billetes & Monedas -->
+    <section class="col-left">
+      <!-- Billetes -->
+      <article class="card" id="cardBills">
+        <div class="card-header">
+          <div class="card-title-wrap">
+            <span class="dot dot-bill"></span>
+            <h2 class="card-title">Billetes</h2>
+          </div>
+          <div class="card-sub-total" id="headBillsTotal">Bs. 0.00</div>
+        </div>
+        <div class="card-body">
+          <div class="denom-list" id="billsList"></div>
+          <div class="empty-msg hidden" id="billsEmpty">Todos los cortes de billetes están ocultos. Actívalos en <strong>Cortes</strong>.</div>
+        </div>
+      </article>
+
+      <!-- Monedas -->
+      <article class="card" id="cardCoins">
+        <div class="card-header">
+          <div class="card-title-wrap">
+            <span class="dot dot-coin"></span>
+            <h2 class="card-title">Monedas</h2>
+          </div>
+          <div class="card-sub-total" id="headCoinsTotal">Bs. 0.00</div>
+        </div>
+        <div class="card-body">
+          <div class="denom-list" id="coinsList"></div>
+          <div class="empty-msg hidden" id="coinsEmpty">Todos los cortes de monedas están ocultos.</div>
+
+          <!-- Total Monedas (Directo) -->
+          <div class="direct-coins-wrap" id="directCoinsWrap">
+            <div class="direct-coins-row coin-row">
+              <div>
+                <div class="direct-label">Total Monedas (Bs.)</div>
+                <div class="direct-sub">Monto directo • Ctrl+M / Alt+M</div>
+              </div>
+              <input
+                type="number"
+                id="inputTotalCoins"
+                class="num-input nav-field"
+                data-shortcut="m"
+                step="0.10"
+                min="0"
+                inputmode="decimal"
+                placeholder="0.00"
+                autocomplete="off"
+              />
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Right Column: QR & Sticky Summary -->
+    <aside class="col-right">
+      <!-- Monto QR -->
+      <article class="card">
+        <div class="card-header">
+          <div class="card-title-wrap">
+            <span class="dot dot-qr"></span>
+            <h2 class="card-title">Monto QR</h2>
+          </div>
+          <span class="shortcut-hint">Ctrl+Q / Alt+Q</span>
+        </div>
+        <div class="qr-body">
+          <div class="qr-input-group">
+            <span class="currency-prefix">Bs.</span>
+            <input
+              type="number"
+              id="inputQr"
+              class="num-input qr-input nav-field"
+              data-shortcut="q"
+              step="0.01"
+              min="0"
+              inputmode="decimal"
+              placeholder="0.00"
+              autocomplete="off"
+            />
+          </div>
+        </div>
+      </article>
+
+      <!-- Resumen -->
+      <article class="card">
+        <div class="card-header">
+          <div class="card-title-wrap">
+            <h2 class="card-title">Resumen de Corte</h2>
+          </div>
+        </div>
+        <div class="summary-body">
+          <div class="sum-line">
+            <div>
+              <span class="sum-label">Subtotal Billetes</span>
+              <span class="sum-meta" id="sumBillsQty">(0 u.)</span>
+            </div>
+            <span class="sum-val" id="sumBills">Bs. 0.00</span>
+          </div>
+
+          <div class="sum-line">
+            <div>
+              <span class="sum-label">Subtotal Monedas</span>
+              <span class="sum-meta" id="sumCoinsQty">(0 u.)</span>
+            </div>
+            <span class="sum-val" id="sumCoins">Bs. 0.00</span>
+          </div>
+
+          <div class="sum-highlight">
+            <span class="sum-label">Total Efectivo</span>
+            <span class="sum-val" id="sumCash">Bs. 0.00</span>
+          </div>
+
+          <div class="sum-line">
+            <span class="sum-label">Monto QR</span>
+            <span class="sum-val" id="sumQr">Bs. 0.00</span>
+          </div>
+
+          <div class="grand-total-box">
+            <span class="grand-label">Total General</span>
+            <span class="grand-value" id="sumGrand">Bs. 0.00</span>
+          </div>
+
+          <div class="summary-actions">
+            <button id="btnPreview" class="btn" type="button">Vista previa 80mm</button>
+            <button id="btnPrint" class="btn btn-primary" type="button">Imprimir 80mm</button>
+          </div>
+        </div>
+      </article>
+    </aside>
+  </main>
+
+  <!-- Shortcuts Legend -->
+  <footer class="shortcuts-footer">
+    <span><kbd>Ctrl</kbd> o <kbd>Alt</kbd> + corte (ej. <kbd>200</kbd>, <kbd>50</kbd>, <kbd>0.5</kbd>)</span>
+    <span><kbd>Ctrl+M</kbd> Total Monedas</span>
+    <span><kbd>Ctrl+Q</kbd> Monto QR</span>
+    <span><kbd>Enter</kbd> / <kbd>↓</kbd> Siguiente</span>
+    <span><kbd>Shift+Enter</kbd> / <kbd>↑</kbd> Anterior</span>
+    <span><kbd>Ctrl+P</kbd> Imprimir 80mm</span>
+  </footer>
+
+  <!-- Floating Shortcut Feedback -->
+  <div id="shortcutToast" class="shortcut-toast" aria-live="polite"></div>
+
+  <!-- Modal: Configuración de Cortes -->
+  <div id="modalConfig" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="configTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="configTitle">Configurar Cortes Visibles</h2>
+        <button class="btn btn-icon" type="button" data-close="modalConfig" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="preset-bar">
+          <button class="btn" type="button" id="presetAll">Mostrar todo</button>
+          <button class="btn" type="button" id="presetBillsOnly">Solo billetes</button>
+          <button class="btn" type="button" id="presetBillsDirectCoins">Billetes + Total Monedas</button>
+        </div>
+
+        <div>
+          <div class="toggle-section-title">Billetes (Bs.)</div>
+          <div class="toggle-grid" id="configBillsGrid"></div>
+        </div>
+
+        <div>
+          <div class="toggle-section-title">Monedas (Bs.)</div>
+          <div class="toggle-grid" id="configCoinsGrid"></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-primary" type="button" data-close="modalConfig">Listo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Vista Previa Ticket 80mm -->
+  <div id="modalPreview" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="previewTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="previewTitle">Vista Previa — Ticket 80 mm</h2>
+        <button class="btn btn-icon" type="button" data-close="modalPreview" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="ticketPreviewBox" class="ticket-preview-box"></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" type="button" data-close="modalPreview">Cerrar</button>
+        <button class="btn btn-primary" type="button" id="btnPrintFromPreview">Imprimir 80mm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Printable Thermal 80mm Ticket Container -->
+  <div id="print-ticket" aria-hidden="true"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const DENOMS = [
+        { id: '200', value: 200, label: 'Bs. 200', key: '200', type: 'bill' },
+        { id: '100', value: 100, label: 'Bs. 100', key: '100', type: 'bill' },
+        { id: '50',  value: 50,  label: 'Bs. 50',  key: '50',  type: 'bill' },
+        { id: '20',  value: 20,  label: 'Bs. 20',  key: '20',  type: 'bill' },
+        { id: '10',  value: 10,  label: 'Bs. 10',  key: '10',  type: 'bill' },
+        { id: '5',   value: 5,   label: 'Bs. 5',   key: '5',   type: 'coin' },
+        { id: '2',   value: 2,   label: 'Bs. 2',   key: '2',   type: 'coin' },
+        { id: '1',   value: 1,   label: 'Bs. 1',   key: '1',   type: 'coin' },
+        { id: '0.5', value: 0.5, label: 'Bs. 0.50', key: '0.5', type: 'coin' },
+        { id: '0.2', value: 0.2, label: 'Bs. 0.20', key: '0.2', type: 'coin' },
+        { id: '0.1', value: 0.1, label: 'Bs. 0.10', key: '0.1', type: 'coin' }
+      ];
+
+      const STORAGE_VISIBILITY = 'corte_caja_visibility_v1';
+      const STORAGE_THEME = 'corte_caja_theme_v1';
+
+      // Default visibility: all visible
+      function defaultVisibility() {
+        const obj = { totalCoins: true };
+        DENOMS.forEach(d => { obj[d.id] = true; });
+        return obj;
+      }
+
+      let visibility = loadVisibility();
+
+      function loadVisibility() {
+        try {
+          const raw = localStorage.getItem(STORAGE_VISIBILITY);
+          if (!raw) return defaultVisibility();
+          const parsed = JSON.parse(raw);
+          return Object.assign(defaultVisibility(), parsed);
+        } catch {
+          return defaultVisibility();
+        }
+      }
+
+      function saveVisibility() {
+        try {
+          localStorage.setItem(STORAGE_VISIBILITY, JSON.stringify(visibility));
+        } catch {}
+      }
+
+      // Formatting helpers
+      function fmtBs(num) {
+        const val = Number.isFinite(num) ? num : 0;
+        return 'Bs. ' + val.toLocaleString('en-US', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+      }
+
+      function fmtNum(num) {
+        const val = Number.isFinite(num) ? num : 0;
+        return val.toLocaleString('en-US', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+      }
+
+      function round2(n) {
+        return Math.round((n + Number.EPSILON) * 100) / 100;
+      }
+
+      function parseQty(val) {
+        const n = parseInt(val, 10);
+        return Number.isFinite(n) && n > 0 ? n : 0;
+      }
+
+      function parseAmount(val) {
+        const n = parseFloat(String(val).replace(',', '.'));
+        return Number.isFinite(n) && n > 0 ? round2(n) : 0;
+      }
+
+      // DOM References
+      const billsList = document.getElementById('billsList');
+      const coinsList = document.getElementById('coinsList');
+      const billsEmpty = document.getElementById('billsEmpty');
+      const coinsEmpty = document.getElementById('coinsEmpty');
+      const directCoinsWrap = document.getElementById('directCoinsWrap');
+      const inputTotalCoins = document.getElementById('inputTotalCoins');
+      const inputQr = document.getElementById('inputQr');
+
+      const headBillsTotal = document.getElementById('headBillsTotal');
+      const headCoinsTotal = document.getElementById('headCoinsTotal');
+      const sumBills = document.getElementById('sumBills');
+      const sumBillsQty = document.getElementById('sumBillsQty');
+      const sumCoins = document.getElementById('sumCoins');
+      const sumCoinsQty = document.getElementById('sumCoinsQty');
+      const sumCash = document.getElementById('sumCash');
+      const sumQr = document.getElementById('sumQr');
+      const sumGrand = document.getElementById('sumGrand');
+
+      const configBillsGrid = document.getElementById('configBillsGrid');
+      const configCoinsGrid = document.getElementById('configCoinsGrid');
+      const modalConfig = document.getElementById('modalConfig');
+      const modalPreview = document.getElementById('modalPreview');
+      const ticketPreviewBox = document.getElementById('ticketPreviewBox');
+      const printTicket = document.getElementById('print-ticket');
+      const shortcutToast = document.getElementById('shortcutToast');
+      const liveClock = document.getElementById('liveClock');
+      const themeIcon = document.getElementById('themeIcon');
+      const metaThemeColor = document.getElementById('metaThemeColor');
+
+      // Build Denomination Rows
+      function buildDenomRows() {
+        billsList.innerHTML = '';
+        coinsList.innerHTML = '';
+
+        DENOMS.forEach(d => {
+          const row = document.createElement('div');
+          row.className = 'denom-row' + (d.type === 'coin' ? ' coin-row' : '');
+          row.dataset.denomId = d.id;
+
+          row.innerHTML = `
+            <div class="denom-info">
+              <span class="denom-badge ${d.type === 'bill' ? 'badge-bill' : 'badge-coin'}">${d.label}</span>
+              <span class="shortcut-hint">Ctrl+${d.key}</span>
+            </div>
+            <input
+              type="number"
+              class="num-input nav-field denom-input"
+              id="denom-${d.id.replace('.', '_')}"
+              data-denom-id="${d.id}"
+              data-shortcut="${d.key}"
+              min="0"
+              step="1"
+              inputmode="numeric"
+              placeholder="0"
+              autocomplete="off"
+            />
+            <div class="row-subtotal" id="sub-${d.id.replace('.', '_')}">Bs. 0.00</div>
+          `;
+
+          if (d.type === 'bill') {
+            billsList.appendChild(row);
+          } else {
+            coinsList.appendChild(row);
+          }
+        });
+
+        bindInputBehaviors();
+      }
+
+      function bindInputBehaviors() {
+        document.querySelectorAll('.nav-field').forEach(inp => {
+          // Select all on focus for rapid POS entry
+          inp.addEventListener('focus', () => {
+            setTimeout(() => inp.select(), 0);
+          });
+
+          // Block accidental wheel scrolling on focused number inputs
+          inp.addEventListener('wheel', (e) => {
+            e.preventDefault();
+          }, { passive: false });
+
+          // Live calculation
+          inp.addEventListener('input', recalculate);
+
+          // Keyboard navigation: Enter, Shift+Enter, ArrowDown, ArrowUp
+          inp.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              focusAdjacentField(inp, e.shiftKey ? -1 : 1);
+            } else if (e.key === 'ArrowDown') {
+              e.preventDefault();
+              focusAdjacentField(inp, 1);
+            } else if (e.key === 'ArrowUp') {
+              e.preventDefault();
+              focusAdjacentField(inp, -1);
+            }
+          });
+        });
+      }
+
+      function getVisibleFields() {
+        return Array.from(document.querySelectorAll('.nav-field')).filter(el => {
+          return el.offsetParent !== null && !el.closest('.hidden');
+        });
+      }
+
+      function focusAdjacentField(currentEl, delta) {
+        const fields = getVisibleFields();
+        const idx = fields.indexOf(currentEl);
+        if (idx === -1 || fields.length === 0) return;
+        const nextIdx = (idx + delta + fields.length) % fields.length;
+        fields[nextIdx].focus();
+        fields[nextIdx].select();
+      }
+
+      // Build Settings Checkboxes
+      function buildConfigModal() {
+        configBillsGrid.innerHTML = '';
+        configCoinsGrid.innerHTML = '';
+
+        DENOMS.forEach(d => {
+          const label = document.createElement('label');
+          label.className = 'toggle-item';
+          label.innerHTML = `
+            <span>${d.label}</span>
+            <input type="checkbox" data-vis-key="${d.id}" ${visibility[d.id] ? 'checked' : ''} />
+          `;
+          if (d.type === 'bill') {
+            configBillsGrid.appendChild(label);
+          } else {
+            configCoinsGrid.appendChild(label);
+          }
+        });
+
+        const totalCoinsToggle = document.createElement('label');
+        totalCoinsToggle.className = 'toggle-item full-span';
+        totalCoinsToggle.innerHTML = `
+          <span>Campo "Total Monedas (Bs.)"</span>
+          <input type="checkbox" data-vis-key="totalCoins" ${visibility.totalCoins ? 'checked' : ''} />
+        `;
+        configCoinsGrid.appendChild(totalCoinsToggle);
+
+        document.querySelectorAll('[data-vis-key]').forEach(chk => {
+          chk.addEventListener('change', (e) => {
+            const key = e.target.dataset.visKey;
+            visibility[key] = e.target.checked;
+            saveVisibility();
+            applyVisibility();
+            recalculate();
+          });
+        });
+      }
+
+      function syncConfigCheckboxes() {
+        document.querySelectorAll('[data-vis-key]').forEach(chk => {
+          chk.checked = Boolean(visibility[chk.dataset.visKey]);
+        });
+      }
+
+      function applyVisibility() {
+        let visibleBills = 0;
+        let visibleCoins = 0;
+
+        DENOMS.forEach(d => {
+          const row = document.querySelector(`.denom-row[data-denom-id="${d.id}"]`);
+          if (!row) return;
+          const show = Boolean(visibility[d.id]);
+          row.classList.toggle('hidden', !show);
+          if (show) {
+            if (d.type === 'bill') visibleBills++;
+            else visibleCoins++;
+          }
+        });
+
+        billsEmpty.classList.toggle('hidden', visibleBills > 0);
+        coinsEmpty.classList.toggle('hidden', visibleCoins > 0 || Boolean(visibility.totalCoins));
+        directCoinsWrap.classList.toggle('hidden', !visibility.totalCoins);
+      }
+
+      // Compute Totals
+      function computeState() {
+        let billsTotal = 0;
+        let billsQty = 0;
+        let coinsDenomTotal = 0;
+        let coinsQty = 0;
+        const billsItems = [];
+        const coinsItems = [];
+
+        DENOMS.forEach(d => {
+          const show = Boolean(visibility[d.id]);
+          const inp = document.getElementById('denom-' + d.id.replace('.', '_'));
+          const subEl = document.getElementById('sub-' + d.id.replace('.', '_'));
+          const qty = show && inp ? parseQty(inp.value) : 0;
+          const subtotal = round2(qty * d.value);
+
+          if (subEl) {
+            subEl.textContent = fmtBs(subtotal);
+            subEl.classList.toggle('has-value', subtotal > 0);
+          }
+
+          if (d.type === 'bill') {
+            billsTotal = round2(billsTotal + subtotal);
+            billsQty += qty;
+            if (qty > 0) billsItems.push({ label: d.label, qty, subtotal });
+          } else {
+            coinsDenomTotal = round2(coinsDenomTotal + subtotal);
+            coinsQty += qty;
+            if (qty > 0) coinsItems.push({ label: d.label, qty, subtotal });
+          }
+        });
+
+        const directCoins = visibility.totalCoins ? parseAmount(inputTotalCoins.value) : 0;
+        const coinsTotal = round2(coinsDenomTotal + directCoins);
+        const cashTotal = round2(billsTotal + coinsTotal);
+        const qrTotal = parseAmount(inputQr.value);
+        const grandTotal = round2(cashTotal + qrTotal);
+
+        return {
+          billsTotal,
+          billsQty,
+          coinsDenomTotal,
+          coinsQty,
+          directCoins,
+          coinsTotal,
+          cashTotal,
+          qrTotal,
+          grandTotal,
+          billsItems,
+          coinsItems
+        };
+      }
+
+      function recalculate() {
+        const s = computeState();
+        headBillsTotal.textContent = fmtBs(s.billsTotal);
+        headCoinsTotal.textContent = fmtBs(s.coinsTotal);
+        sumBills.textContent = fmtBs(s.billsTotal);
+        sumBillsQty.textContent = `(${s.billsQty} u.)`;
+        sumCoins.textContent = fmtBs(s.coinsTotal);
+        sumCoinsQty.textContent = s.directCoins > 0
+          ? `(${s.coinsQty} u. + dir.)`
+          : `(${s.coinsQty} u.)`;
+        sumCash.textContent = fmtBs(s.cashTotal);
+        sumQr.textContent = fmtBs(s.qrTotal);
+        sumGrand.textContent = fmtBs(s.grandTotal);
+      }
+
+      // Generate 80mm Ticket HTML
+      function buildTicketHTML() {
+        const s = computeState();
+        const now = new Date();
+        const dateStr = now.toLocaleDateString('es-BO', {
+          year: 'numeric', month: '2-digit', day: '2-digit'
+        });
+        const timeStr = now.toLocaleTimeString('es-BO', {
+          hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+        });
+
+        let html = `
+          <div class="t-center t-lg">CORTE DE CAJA</div>
+          <div class="t-center">${dateStr} - ${timeStr}</div>
+          <div class="t-sep-solid"></div>
+        `;
+
+        if (s.billsItems.length > 0) {
+          html += `<div class="t-bold">BILLETES</div>`;
+          html += `<table class="t-table"><thead><tr><th>Corte</th><th class="c">Cant</th><th class="r">Subtotal</th></tr></thead><tbody>`;
+          s.billsItems.forEach(item => {
+            html += `<tr><td>${item.label}</td><td class="c">${item.qty}</td><td class="r">${fmtNum(item.subtotal)}</td></tr>`;
+          });
+          html += `</tbody></table>`;
+          html += `<div class="t-row t-bold"><span>Subtotal Billetes (${s.billsQty})</span><span>${fmtNum(s.billsTotal)}</span></div>`;
+          html += `<div class="t-sep"></div>`;
+        }
+
+        if (s.coinsItems.length > 0 || s.directCoins > 0) {
+          html += `<div class="t-bold">MONEDAS</div>`;
+          if (s.coinsItems.length > 0) {
+            html += `<table class="t-table"><thead><tr><th>Corte</th><th class="c">Cant</th><th class="r">Subtotal</th></tr></thead><tbody>`;
+            s.coinsItems.forEach(item => {
+              html += `<tr><td>${item.label}</td><td class="c">${item.qty}</td><td class="r">${fmtNum(item.subtotal)}</td></tr>`;
+            });
+            html += `</tbody></table>`;
+          }
+          if (s.directCoins > 0) {
+            html += `<div class="t-row"><span>Monedas (Directo)</span><span>${fmtNum(s.directCoins)}</span></div>`;
+          }
+          html += `<div class="t-row t-bold"><span>Subtotal Monedas</span><span>${fmtNum(s.coinsTotal)}</span></div>`;
+          html += `<div class="t-sep"></div>`;
+        }
+
+        if (s.billsItems.length === 0 && s.coinsItems.length === 0 && s.directCoins === 0 && s.qrTotal === 0) {
+          html += `<div class="t-center">Sin montos registrados</div><div class="t-sep"></div>`;
+        }
+
+        html += `
+          <div class="t-row t-md"><span>TOTAL EFECTIVO</span><span>Bs. ${fmtNum(s.cashTotal)}</span></div>
+          <div class="t-row"><span>MONTO QR</span><span>Bs. ${fmtNum(s.qrTotal)}</span></div>
+          <div class="t-sep-solid"></div>
+          <div class="t-row t-lg"><span>TOTAL GENERAL</span><span>Bs. ${fmtNum(s.grandTotal)}</span></div>
+          <div class="t-sep"></div>
+          <div class="t-sign">
+            <div class="t-sign-line"></div>
+            <div>Firma / Responsable</div>
+          </div>
+        `;
+        return html;
+      }
+
+      function triggerPrint() {
+        printTicket.innerHTML = buildTicketHTML();
+        window.print();
+      }
+
+      function openPreview() {
+        const html = buildTicketHTML();
+        ticketPreviewBox.innerHTML = html;
+        printTicket.innerHTML = html;
+        modalPreview.classList.remove('hidden');
+      }
+
+      // Toast helper
+      let toastTimer = null;
+      function showToast(htmlContent, duration = 1200) {
+        shortcutToast.innerHTML = htmlContent;
+        shortcutToast.classList.add('show');
+        clearTimeout(toastTimer);
+        if (duration > 0) {
+          toastTimer = setTimeout(() => {
+            shortcutToast.classList.remove('show');
+          }, duration);
+        }
+      }
+
+      // Smart Keyboard Shortcut Engine: Ctrl+[corte] / Alt+[corte]
+      const SHORTCUT_MAP = {
+        '200': '200',
+        '100': '100',
+        '50':  '50',
+        '20':  '20',
+        '10':  '10',
+        '5':   '5',
+        '2':   '2',
+        '1':   '1',
+        '0.5': '0.5', '.5': '0.5', '0.50': '0.5', '05': '0.5',
+        '0.2': '0.2', '.2': '0.2', '0.20': '0.2', '02': '0.2',
+        '0.1': '0.1', '.1': '0.1', '0.10': '0.1', '01': '0.1',
+        'm': 'm',
+        'q': 'q'
+      };
+
+      let seqBuffer = '';
+      let seqMod = '';
+      let seqTimer = null;
+
+      function hasLongerPrefix(buf) {
+        return Object.keys(SHORTCUT_MAP).some(k => k.length > buf.length && k.startsWith(buf));
+      }
+
+      function executeShortcut(buf) {
+        if (!buf) return;
+        const targetKey = SHORTCUT_MAP[buf];
+        seqBuffer = '';
+        seqMod = '';
+        clearTimeout(seqTimer);
+
+        if (!targetKey) {
+          showToast(`<span class="warn-txt">Atajo no reconocido: ${buf}</span>`, 1000);
+          return;
+        }
+
+        let targetInput = null;
+        let label = '';
+
+        if (targetKey === 'm') {
+          targetInput = inputTotalCoins;
+          label = 'Total Monedas (Bs.)';
+        } else if (targetKey === 'q') {
+          targetInput = inputQr;
+          label = 'Monto QR (Bs.)';
+        } else {
+          const d = DENOMS.find(x => x.key === targetKey);
+          if (d) {
+            targetInput = document.getElementById('denom-' + d.id.replace('.', '_'));
+            label = d.label;
+          }
+        }
+
+        if (!targetInput) return;
+
+        // Check if visible
+        if (targetInput.offsetParent === null || targetInput.closest('.hidden')) {
+          showToast(`<span class="warn-txt">${label} está oculto en Cortes</span>`, 1400);
+          return;
+        }
+
+        targetInput.focus();
+        targetInput.select();
+        showToast(`Salto → <span class="accent-txt">${label}</span>`, 950);
+      }
+
+      document.addEventListener('keydown', (e) => {
+        // Escape closes open modals
+        if (e.key === 'Escape') {
+          modalConfig.classList.add('hidden');
+          modalPreview.classList.add('hidden');
+          seqBuffer = '';
+          return;
+        }
+
+        // Ctrl+P -> Print 80mm directly
+        if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'p') {
+          e.preventDefault();
+          triggerPrint();
+          return;
+        }
+
+        const isMod = (e.ctrlKey || e.altKey) && !e.metaKey;
+        if (!isMod) return;
+
+        // Ignore modals when open
+        if (!modalConfig.classList.contains('hidden') || !modalPreview.classList.contains('hidden')) {
+          return;
+        }
+
+        const k = e.key.toLowerCase();
+        const modName = e.altKey ? 'Alt' : 'Ctrl';
+
+        // Direct single-letter shortcuts: M (Total Monedas), Q (Monto QR)
+        if ((k === 'm' || k === 'q') && seqBuffer === '') {
+          e.preventDefault();
+          executeShortcut(k);
+          return;
+        }
+
+        // Numeric / decimal sequence for denominations
+        if (/^[0-9]$/.test(k) || k === '.' || k === ',') {
+          e.preventDefault();
+          const ch = k === ',' ? '.' : k;
+          seqMod = modName;
+          seqBuffer += ch;
+
+          // If exact match and no longer prefix exists, jump immediately
+          if (SHORTCUT_MAP[seqBuffer] && !hasLongerPrefix(seqBuffer)) {
+            executeShortcut(seqBuffer);
+            return;
+          }
+
+          showToast(`${seqMod} + <span class="accent-txt">${seqBuffer}</span>…`, 0);
+          clearTimeout(seqTimer);
+          seqTimer = setTimeout(() => {
+            if (seqBuffer) executeShortcut(seqBuffer);
+          }, 850);
+        }
+      });
+
+      document.addEventListener('keyup', (e) => {
+        if ((e.key === 'Control' || e.key === 'Alt') && seqBuffer) {
+          executeShortcut(seqBuffer);
+        }
+      });
+
+      // Theme management
+      function applyTheme(theme) {
+        const isDark = theme === 'dark';
+        document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+        themeIcon.textContent = isDark ? '☀️' : '🌙';
+        if (metaThemeColor) {
+          metaThemeColor.setAttribute('content', isDark ? '#0f172a' : '#f1f5f9');
+        }
+        try {
+          localStorage.setItem(STORAGE_THEME, isDark ? 'dark' : 'light');
+        } catch {}
+      }
+
+      const savedTheme = (() => {
+        try { return localStorage.getItem(STORAGE_THEME); } catch { return null; }
+      })();
+      applyTheme(savedTheme || 'dark');
+
+      document.getElementById('btnTheme').addEventListener('click', () => {
+        const current = document.documentElement.getAttribute('data-theme');
+        applyTheme(current === 'dark' ? 'light' : 'dark');
+      });
+
+      // Modals & Buttons
+      document.getElementById('btnConfig').addEventListener('click', () => {
+        syncConfigCheckboxes();
+        modalConfig.classList.remove('hidden');
+      });
+
+      document.getElementById('btnPreview').addEventListener('click', openPreview);
+      document.getElementById('btnPrint').addEventListener('click', triggerPrint);
+      document.getElementById('btnPrintFromPreview').addEventListener('click', () => {
+        modalPreview.classList.add('hidden');
+        triggerPrint();
+      });
+
+      document.querySelectorAll('[data-close]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById(btn.dataset.close).classList.add('hidden');
+        });
+      });
+
+      [modalConfig, modalPreview].forEach(backdrop => {
+        backdrop.addEventListener('click', (e) => {
+          if (e.target === backdrop) backdrop.classList.add('hidden');
+        });
+      });
+
+      // Presets
+      document.getElementById('presetAll').addEventListener('click', () => {
+        visibility = defaultVisibility();
+        saveVisibility();
+        syncConfigCheckboxes();
+        applyVisibility();
+        recalculate();
+      });
+
+      document.getElementById('presetBillsOnly').addEventListener('click', () => {
+        DENOMS.forEach(d => { visibility[d.id] = d.type === 'bill'; });
+        visibility.totalCoins = false;
+        saveVisibility();
+        syncConfigCheckboxes();
+        applyVisibility();
+        recalculate();
+      });
+
+      document.getElementById('presetBillsDirectCoins').addEventListener('click', () => {
+        DENOMS.forEach(d => { visibility[d.id] = d.type === 'bill'; });
+        visibility.totalCoins = true;
+        saveVisibility();
+        syncConfigCheckboxes();
+        applyVisibility();
+        recalculate();
+      });
+
+      // Clear all inputs
+      document.getElementById('btnClear').addEventListener('click', () => {
+        const s = computeState();
+        if (s.grandTotal > 0 && !confirm('¿Limpiar todos los valores del corte actual?')) {
+          return;
+        }
+        document.querySelectorAll('.nav-field').forEach(inp => { inp.value = ''; });
+        recalculate();
+        const visible = getVisibleFields();
+        if (visible.length > 0) visible[0].focus();
+        showToast('Campos reiniciados', 900);
+      });
+
+      // Live Clock in subtitle
+      function updateClock() {
+        const now = new Date();
+        liveClock.textContent = now.toLocaleString('es-BO', {
+          weekday: 'short',
+          day: '2-digit',
+          month: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false
+        });
+      }
+      updateClock();
+      setInterval(updateClock, 15000);
+
+      // PWA Install Button logic
+      let deferredInstallPrompt = null;
+      const btnInstallPwa = document.getElementById('btnInstallPwa');
+
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        if (!isStandalone) {
+          btnInstallPwa.classList.remove('hidden');
+        }
+      });
+
+      btnInstallPwa.addEventListener('click', async () => {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        const { outcome } = await deferredInstallPrompt.userChoice;
+        if (outcome === 'accepted') {
+          btnInstallPwa.classList.add('hidden');
+          showToast('<span class="accent-txt">Instalando aplicación…</span>', 1500);
+        }
+        deferredInstallPrompt = null;
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        btnInstallPwa.classList.add('hidden');
+        showToast('<span class="accent-txt">App instalada correctamente</span>', 1600);
+      });
+
+      // Init
+      buildDenomRows();
+      buildConfigModal();
+      applyVisibility();
+      recalculate();
+    })();
+  </script>
+
+  <!-- Service Worker Registration -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+          console.error('Error registrando Service Worker:', err);
+        });
+      });
+    }
+  </script>
+</body>
+</html>
